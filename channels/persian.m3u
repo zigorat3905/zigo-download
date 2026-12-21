@@ -1,15 +1,19 @@
 #EXTM3U
-#ZIGO-REMOVED:4afghanistan,afghannobelmovies,afghannobeltv,afntv,afraseries,amc,andishehtv,arvantv,atrinatv,bahartv,bravofarsitv,cafetradetv,channelone,datistv,eplanettv,fx1,gemtv,hodhodfarsitv,homeplus,iccplus,ifilm2,ilmvatabiat,imantv,iraninsight,irannama,iranpress,irib2,irib3,irib4,iribomid,itntv,jahonnamo,khatlon,manoto,newflix,persianalatino,persianareality,persianateen,radiofarda,shamstv,simayeazadi,snntv,tamasha,tapesh2,tapeshtv,tekyemadahi,tojikiston,tolonews,tolotv,tvbahoriston,tvkulob,tvsafina,tvsayohi,tvsinamo,tvsugd,yourtimetv
+#ZIGO-REMOVED:4afghanistan,afghannobelmovies,afghannobeltv,afntv,afraseries,amc,andishehtv,arvantv,atrinatv,bahartv,bravofarsitv,cafetradetv,channelone,datistv,eplanettv,fx1,gemtv,hodhodfarsitv,homeplus,iccplus,ifilm2,ilmvatabiat,imantv,iraninsight,irannama,iranpress,irib2,irib3,irib4,iribomid,itntv,jahonnamo,khatlon,manoto,newflix,persianalatino,persianareality,persianateen,radiofarda,shamstv,simayeazadi,snntv,tamasha,tapesh2,tapeshtv,tekyemadahi,tojikiston,tolonews,tolotv,tvbahoriston,tvkulob,tvsafina,tvsayohi,tvsinamo,tvsugd,voafarsiyoutube,yourtimetv
 #EXTINF:-1 tvg-id="AfghanistanInternational.uk@SD" tvg-logo="https://i.imgur.com/r8MmFRX.png" group-title="فارسی - خبری",Afghanistan International (720p)
 https://hls.afintl.com/hls/stream.m3u8
 #EXTINF:-1 tvg-id="AmuTV.us@SD" tvg-logo="https://i.imgur.com/KXdvPum.png" group-title="فارسی - خبری",Amu TV
 https://jmc-live.ercdn.net/amutv/amutv.m3u8
 #EXTINF:-1 tvg-id="BBCPersian.uk@SD" tvg-logo="https://i.imgur.com/4uTMnPb.png" group-title="فارسی - خبری",BBC Persian (1080p)
 https://vs-cmaf-pushb-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_persian_tv/hevc_iptv_mse_v0.mpd
+#EXTINF:-1 tvg-id="" group-title="فارسی - خبری",BBC Persian YouTube
+https://www.youtube.com/@BBCNewsPersian/live
 #EXTINF:-1 tvg-id="DidgahTV.us@SD" tvg-logo="https://i.imgur.com/3SeAyBS.png" group-title="فارسی - خبری",Didgah TV (576p)
 https://media.streambrothers.com:1936/8276/8276/playlist.m3u8
 #EXTINF:-1 tvg-id="IranInternational.uk@SD" tvg-logo="https://i.imgur.com/55RpaF3.png" group-title="فارسی - خبری",Iran International (1080p)
 https://hlspackager.akamaized.net/live/DB/IRAN_INTERNATIONAL/HLS/IRAN_INTERNATIONAL.m3u8
+#EXTINF:-1 tvg-id="" group-title="فارسی - خبری",Iran International YouTube
+https://www.youtube.com/@iranintl/live
 #EXTINF:-1 tvg-id="IraneFardaTV.uk@SD" tvg-logo="https://i.imgur.com/ixgcgZY.png" group-title="فارسی - خبری",IraneFarda TV
 https://iranefardalive.com/stream/live.m3u8
 #EXTINF:-1 tvg-id="IRINN.ir@SD" tvg-logo="https://i.imgur.com/8tzsC9h.png" group-title="فارسی - خبری",IRINN (1080p)
@@ -20,8 +24,6 @@ https://ncdn.telewebion.ir/irinn2/live/playlist.m3u8
 https://iptv.mihantv.com/mihantv/playlist.m3u8
 #EXTINF:-1 tvg-id="NationalIranianCongressTV.us@SD" tvg-logo="https://iraniancongress.com/tv/logo.png" group-title="فارسی - خبری",National Iranian Congress TV
 https://tv.iraniancongress.com/stream/tv.m3u8
-#EXTINF:-1 tvg-id="" group-title="فارسی - خبری",VOA Farsi
-https://www.youtube.com/@VOAfarsi/live
 #EXTINF:-1 tvg-id="VoATVPersian.us@SD" tvg-logo="https://i.imgur.com/TmqComb.png" group-title="فارسی - خبری",VoA TV Persian (1080p)
 https://voa-ingest.akamaized.net/hls/live/2033876/tvmc07/playlist.m3u8
 #EXTINF:-1 tvg-id="247BoxTV.ir@SD" tvg-logo="https://i.imgur.com/t5AUthL.png" group-title="فارسی - سرگرمی",247 Box TV
