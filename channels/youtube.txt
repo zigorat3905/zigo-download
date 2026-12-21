@@ -1,7 +1,7 @@
 # Persian channels that broadcast live on YouTube:  name | group | link   (links that are not live now are left out by the build)
-Iran International | خبری | https://www.youtube.com/@iranintl/live
-BBC Persian | خبری | https://www.youtube.com/@BBCNewsPersian/live
-VOA Farsi | خبری | https://www.youtube.com/@VOAfarsi/live
+Iran International YouTube | خبری | https://www.youtube.com/@iranintl/live
+BBC Persian YouTube | خبری | https://www.youtube.com/@BBCNewsPersian/live
+VOA Farsi YouTube | خبری | https://www.youtube.com/@VOAfarsi/live
 Manoto | سرگرمی | https://www.youtube.com/@manototv/live
 Radio Farda | خبری | https://www.youtube.com/@RadioFarda/live
 Afghanistan International | افغانستان و تاجیکستان | https://www.youtube.com/@AfghanistanInternational/live
