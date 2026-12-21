@@ -1,5 +1,6 @@
 # Builds channels/persian.m3u: every Persian-language channel, sorted into Persian groups, dead links removed.
-# Sources: iptv-org (languages/fas, countries/ir, countries/af, countries/tj) + youtube.txt (live YouTube channels).
+# Sources: iptv-org (languages/fas, countries/ir, countries/af, countries/tj), Free-TV (Iran), every IRIB national and
+#          provincial channel on Telewebion (NATIONAL / PROVINCIAL below) + youtube.txt (live YouTube channels).
 # Run:  python -I channels\build_persian.py            (tests every link; takes a few minutes)
 #       python -I channels\build_persian.py --no-test  (only rebuilds)
 import concurrent.futures, os, re, subprocess, shutil, sys, urllib.request
@@ -10,7 +11,30 @@ BASE = "https://iptv-org.github.io/iptv/"
 UA = "VLC/3.0.20 LibVLC/3.0.20"
 
 # group order shown in the apps; the apps keep the same list
-GROUPS = ["خبری", "سرگرمی", "فیلم و سریال", "موسیقی", "کودک و نوجوان", "ورزشی", "مستند و آموزشی", "مذهبی", "شبکه‌های داخل ایران", "افغانستان و تاجیکستان", "عمومی"]
+GROUPS = ["خبری", "سراسری ایران", "استانی ایران", "سرگرمی", "فیلم و سریال", "موسیقی", "کودک و نوجوان", "ورزشی", "مستند و آموزشی", "مذهبی", "سایر شبکه‌های ایران", "افغانستان و تاجیکستان", "عمومی"]
+IRAN_OTHER = "سایر شبکه‌های ایران"
+
+# IRIB channels on Telewebion (https://ncdn.telewebion.ir/<name>/live/playlist.m3u8): Persian name and group.
+# Each one is tried even when no list has it; the ones that do not answer are left out.
+TW = "https://ncdn.telewebion.ir/%s/live/playlist.m3u8"
+NATIONAL = {"tv1": "شبکه یک", "tv2": "شبکه دو", "tv3": "شبکه سه", "tv4": "شبکه چهار", "irinn": "شبکه خبر", "irinn2": "شبکه خبر ۲",
+            "amouzesh": "شبکه آموزش", "quran": "شبکه قرآن", "mostanad": "شبکه مستند", "namayesh": "شبکه نمایش", "ofogh": "شبکه افق",
+            "varzesh": "شبکه ورزش", "pooya": "شبکه پویا و نهال", "salamat": "شبکه سلامت", "nasim": "شبکه نسیم", "omid": "شبکه امید",
+            "hdtest": "شبکه تماشا", "faratar": "شبکه فراتر (UHD)", "iribu": "شبکه UHD", "sepehr": "شبکه سپهر", "ifilm": "آی‌فیلم"}
+# province - channel (the channel name is left out when it is the province's own name)
+PROVINCIAL = {"tehran": "تهران", "alborz": "البرز", "esfahan": "اصفهان", "sahand": "آذربایجان شرقی - سهند", "azarbayjangharbi": "آذربایجان غربی",
+              "sabalan": "اردبیل - سبلان", "ilam": "ایلام", "bushehr": "بوشهر", "jahanbin": "چهارمحال و بختیاری - جهان‌بین", "khavaran": "خراسان جنوبی - خاوران",
+              "khorasanrazavi": "خراسان رضوی", "atrak": "خراسان شمالی - اترک", "khoozestan": "خوزستان", "eshragh": "زنجان - اشراق", "semnan": "سمنان",
+              "hamoon": "سیستان و بلوچستان - هامون", "fars": "فارس", "qazvin": "قزوین", "noor": "قم - نور", "kordestan": "کردستان", "kerman": "کرمان",
+              "zagros": "کرمانشاه - زاگرس", "dena": "کهگیلویه و بویراحمد - دنا", "baran": "گیلان - باران", "aflak": "لرستان - افلاک",
+              "tabarestan": "مازندران - تبرستان", "aftab": "مرکزی - آفتاب", "khalijefars": "هرمزگان - خلیج فارس", "sina": "همدان - سینا",
+              "taban": "یزد - تابان", "kish": "کیش", "mahabad": "مهاباد", "abadan": "آبادان", "sarbedaran": "سبزوار - سربداران"}
+FREE_TV = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8"
+NOT_PERSIAN_NAMES = ("arabic", "english", "al-alam", "press tv", "iranpress", "french")
+
+def tw_slug(url):
+    m = re.match(r"https?://ncdn\.telewebion\.ir/([^/]+)/live/", url)
+    return m.group(1) if m else None
 CAT = {"news": "خبری", "business": "خبری", "entertainment": "سرگرمی", "comedy": "سرگرمی", "family": "سرگرمی", "lifestyle": "سرگرمی",
        "movies": "فیلم و سریال", "series": "فیلم و سریال", "music": "موسیقی", "classic": "موسیقی", "kids": "کودک و نوجوان", "animation": "کودک و نوجوان",
        "sports": "ورزشی", "documentary": "مستند و آموزشی", "education": "مستند و آموزشی", "culture": "مستند و آموزشی", "science": "مستند و آموزشی",
@@ -28,7 +52,7 @@ def group_of(cats, tvg, src):
         if c.strip() in CAT: return CAT[c.strip()]
     cc = tvg.split("@")[0].rsplit(".", 1)[-1].lower() if "." in tvg else ""
     if cc in ("af", "tj") or src in ("countries/af.m3u", "countries/tj.m3u"): return "افغانستان و تاجیکستان"
-    if cc == "ir": return "شبکه‌های داخل ایران"
+    if cc == "ir": return IRAN_OTHER
     return "عمومی"
 
 def key(name):  # the apps use the same key (Channels.same)
@@ -83,6 +107,22 @@ def main():
         p = [x.strip() for x in line.split("|")]
         if len(p) == 3 and not p[0].startswith("#") and p[2] not in seen:
             seen.add(p[2]); chans.append({"name": p[0], "group": p[1], "url": p[2], "tvg": "", "logo": "", "opts": [], "src": "youtube"})
+    # Free-TV's Iran list: other links for the national channels (only its Persian ones)
+    try:
+        for c in parse(get(FREE_TV)[1].decode("utf-8", "replace"), "free-tv"):
+            if c["url"] in seen or any(w in c["name"].lower() for w in NOT_PERSIAN_NAMES): continue
+            seen.add(c["url"]); c["group"] = "فیلم و سریال" if "ifilm" in c["name"].lower() else IRAN_OTHER; chans.append(c)
+    except Exception as e: print("skip Free-TV", e)
+    # IRIB channels: Persian names, national / provincial groups; every known one is tried, also when no list has it
+    english = set()  # the English names they had: the apps must not add those back from iptv-org
+    have = {tw_slug(c["url"]) for c in chans}
+    for s in list(NATIONAL) + list(PROVINCIAL):
+        if s not in have: seen.add(TW % s); chans.append({"name": s, "tvg": "", "logo": "", "opts": [], "url": TW % s, "src": "telewebion"})
+    for c in chans:
+        s = tw_slug(c["url"])
+        if s in NATIONAL or s in PROVINCIAL:
+            english.add(key(c["name"]))
+            c["name"], c["group"] = (NATIONAL[s], "سراسری ایران") if s in NATIONAL else (PROVINCIAL[s], "استانی ایران")
     print(len(chans), "channels found")
     if test:
         with concurrent.futures.ThreadPoolExecutor(24) as ex: ok = list(ex.map(alive, chans))
@@ -94,8 +134,10 @@ def main():
     best = {}
     for c in chans: best.setdefault(key(c["name"]) or c["url"], c)
     chans = sorted(best.values(), key=lambda c: (GROUPS.index(c["group"]), c["name"].lower()))
+    names = {key(c["name"]) for c in chans}
+    skip = ({key(n) for n in dead} | english) - names - {""}
     lines = ["#EXTM3U"]
-    if dead: lines.append("#ZIGO-REMOVED:" + ",".join(sorted({key(n) for n in dead if key(n)})))  # the apps do not take these back from iptv-org
+    if skip: lines.append("#ZIGO-REMOVED:" + ",".join(sorted(skip)))  # the apps do not take these back from iptv-org (dead, or here under a Persian name)
     for c in chans:
         logo = ' tvg-logo="%s"' % c["logo"] if c["logo"] else ""
         lines.append('#EXTINF:-1 tvg-id="%s"%s group-title="فارسی - %s",%s' % (c["tvg"], logo, c["group"], c["name"]))
