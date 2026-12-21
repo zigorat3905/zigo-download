@@ -1,0 +1,15 @@
+# Persian channels that broadcast live on YouTube:  name | group | link   (links that are not live now are left out by the build)
+Iran International | خبری | https://www.youtube.com/@iranintl/live
+BBC Persian | خبری | https://www.youtube.com/@BBCNewsPersian/live
+VOA Farsi | خبری | https://www.youtube.com/@VOAfarsi/live
+Manoto | سرگرمی | https://www.youtube.com/@manototv/live
+Radio Farda | خبری | https://www.youtube.com/@RadioFarda/live
+Afghanistan International | افغانستان و تاجیکستان | https://www.youtube.com/@AfghanistanInternational/live
+TOLOnews | افغانستان و تاجیکستان | https://www.youtube.com/@TOLOnewsLive/live
+Kalemeh TV | مذهبی | https://www.youtube.com/@KalemehTV/live
+Andisheh TV | سرگرمی | https://www.youtube.com/@AndishehTV/live
+Pars TV | عمومی | https://www.youtube.com/@ParsTV/live
+ITN TV | سرگرمی | https://www.youtube.com/@ITNTV/live
+Gem TV | سرگرمی | https://www.youtube.com/@GEMTV/live
+Iran Insight | خبری | https://www.youtube.com/@IranInsight/live
+Tapesh TV | عمومی | https://www.youtube.com/@TapeshTV/live
