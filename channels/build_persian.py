@@ -3,7 +3,7 @@
 #          provincial channel on Telewebion (NATIONAL / PROVINCIAL below) + youtube.txt (live YouTube channels).
 # Run:  python -I channels\build_persian.py            (tests every link; takes a few minutes)
 #       python -I channels\build_persian.py --no-test  (only rebuilds)
-import concurrent.futures, os, re, subprocess, shutil, sys, urllib.request
+import concurrent.futures, os, re, subprocess, shutil, sys, urllib.parse, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = ["languages/fas.m3u", "countries/ir.m3u", "countries/af.m3u", "countries/tj.m3u"]
@@ -30,6 +30,13 @@ PROVINCIAL = {"tehran": "تهران", "alborz": "البرز", "esfahan": "اصف
               "tabarestan": "مازندران - تبرستان", "aftab": "مرکزی - آفتاب", "khalijefars": "هرمزگان - خلیج فارس", "sina": "همدان - سینا",
               "taban": "یزد - تابان", "kish": "کیش", "mahabad": "مهاباد", "abadan": "آبادان", "sarbedaran": "سبزوار - سربداران"}
 FREE_TV = "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iran.m3u8"
+# other names of the IRIB channels in iptv-org / Free-TV (names of their Telewebion links are learned while building)
+ALIASES = {"tv1": ["IRIB TV1", "IRIB 1", "IRIB TV 1"], "tv2": ["IRIB TV2", "IRIB 2"], "tv3": ["IRIB TV3", "IRIB 3"], "tv4": ["IRIB TV4", "IRIB 4"],
+           "tehran": ["IRIB TV5", "IRIB TV5/Tehran TV", "Tehran TV"], "irinn": ["IRINN", "IRIB News"], "amouzesh": ["IRIB Amoozesh"],
+           "quran": ["IRIB Quran", "Quran TV"], "mostanad": ["IRIB Mostanad", "IRIB Documentary"], "namayesh": ["IRIB Namayesh"],
+           "ofogh": ["IRIB Ofogh", "Ofogh TV"], "varzesh": ["IRIB Varzesh", "IRIB Sport"], "pooya": ["IRIB Pooya & Nahal", "IRIB Pooya"],
+           "salamat": ["IRIB Salamat", "Salamat TV"], "nasim": ["IRIB Nasim"], "omid": ["IRIB Omid"], "hdtest": ["IRIB Tamasha", "Tamasha"],
+           "iribu": ["IRIB UHD-HDR", "IRIB UHD"], "ifilm": ["iFilm", "iFilm Persian"], "sepehr": ["IRIB Sepehr"]}
 NOT_PERSIAN_NAMES = ("arabic", "english", "al-alam", "press tv", "iranpress", "french")
 
 def tw_slug(url):
@@ -90,6 +97,45 @@ def alive(ch):
     except Exception:
         return False
 
+def opener(url, n=None, timeout=12):
+    """Body and final address (after redirects)."""
+    r = urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA}), timeout=timeout)
+    return r.read(n) if n else r.read(), r.geturl()
+
+def score(ch):
+    """None when the link does not play; otherwise a number, lower = better link (plays on phones too, higher picture).
+    HLS is followed down to one real video segment: a list that answers but sends no video is a dead link."""
+    u = ch["url"]; low = u.lower()
+    if "youtube.com" in low or "youtu.be" in low: return 500 if alive(ch) else None  # works, but YouTube may ask for sign-in
+    try:
+        b, final = opener(u, 200000)
+        t = b.decode("utf-8", "replace")
+        if not t.lstrip().startswith("#EXTM3U"):
+            if ".mpd" in low or "<MPD" in t[:500]: return 800  # DASH: Windows (VLC) plays it, Android's player does not
+            return 300 if (b[:1] == b"\x47" or len(b) > 1000) else None
+        height, media = 0, final
+        if "#EXT-X-STREAM-INF" in t:
+            best, nxt, bw, h = -1, False, 0, 0
+            for line in t.splitlines():
+                line = line.strip()
+                if line.startswith("#EXT-X-STREAM-INF"):
+                    m = re.search(r"BANDWIDTH=(\d+)", line); bw = int(m.group(1)) if m else 0
+                    m = re.search(r"RESOLUTION=\d+x(\d+)", line); h = int(m.group(1)) if m else 0; nxt = True
+                elif line and not line.startswith("#") and nxt:
+                    if bw > best: best, height, media = bw, h, urllib.parse.urljoin(final, line)
+                    nxt = False
+            body, final = opener(media, 8000000)  # whole list: long ones (1000+ segments) must not be cut mid-line
+            t = body.decode("utf-8", "replace")
+        segs = [l.strip() for l in t.splitlines() if l.strip() and not l.startswith("#") and not l.startswith("EXT")]
+        if not segs: return None
+        seg = urllib.parse.urljoin(final, segs[-1])
+        if seg.lower().split("?")[0].endswith(".m3u8"): return 200  # one more level: answers, take it
+        data, _ = opener(seg, 2048, timeout=15)
+        if len(data) < 188: return None
+        return 100 - min(height, 2160) // 30  # 1080p = 64, 576p = 81, unknown = 100
+    except Exception:
+        return None
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
     test = "--no-test" not in sys.argv
@@ -107,6 +153,14 @@ def main():
         p = [x.strip() for x in line.split("|")]
         if len(p) == 3 and not p[0].startswith("#") and p[2] not in seen:
             seen.add(p[2]); chans.append({"name": p[0], "group": p[1], "url": p[2], "tvg": "", "logo": "", "opts": [], "src": "youtube"})
+    # links.txt: extra links found by hand (e.g. a channel's HLS link that phones play, next to its DASH or YouTube link)
+    ref = {}
+    for c in chans: ref.setdefault(key(c["name"]), c)
+    for line in open(os.path.join(HERE, "links.txt"), encoding="utf-8-sig"):
+        p = [x.strip() for x in line.split("|")]
+        if len(p) != 2 or p[0].startswith("#") or p[1] in seen: continue
+        r = ref.get(key(p[0]), {}); seen.add(p[1])
+        chans.append({"name": r.get("name", p[0]), "group": r.get("group", "خبری"), "url": p[1], "tvg": r.get("tvg", ""), "logo": r.get("logo", ""), "opts": [], "src": "links"})
     # Free-TV's Iran list: other links for the national channels (only its Persian ones)
     try:
         for c in parse(get(FREE_TV)[1].decode("utf-8", "replace"), "free-tv"):
@@ -118,29 +172,53 @@ def main():
     have = {tw_slug(c["url"]) for c in chans}
     for s in list(NATIONAL) + list(PROVINCIAL):
         if s not in have: seen.add(TW % s); chans.append({"name": s, "tvg": "", "logo": "", "opts": [], "url": TW % s, "src": "telewebion"})
+    slug_of = {key(n): s for s, ns in ALIASES.items() for n in ns}  # English name of an IRIB channel -> its Telewebion name
     for c in chans:
         s = tw_slug(c["url"])
         if s in NATIONAL or s in PROVINCIAL:
+            if c["src"] != "telewebion": slug_of.setdefault(key(c["name"]), s)
+            english.add(key(c["name"]))
+            c["name"], c["group"] = (NATIONAL[s], "سراسری ایران") if s in NATIONAL else (PROVINCIAL[s], "استانی ایران")
+    for c in chans:  # the same channel on another server (Free-TV's "IRINN", iptv-org's "IRIB 2 (1082p)"): a backup link of it
+        s = slug_of.get(key(c["name"]))
+        if s and not tw_slug(c["url"]):
             english.add(key(c["name"]))
             c["name"], c["group"] = (NATIONAL[s], "سراسری ایران") if s in NATIONAL else (PROVINCIAL[s], "استانی ایران")
     print(len(chans), "channels found")
     if test:
-        with concurrent.futures.ThreadPoolExecutor(24) as ex: ok = list(ex.map(alive, chans))
-        dead = [c["name"] for c, o in zip(chans, ok) if not o]
-        chans = [c for c, o in zip(chans, ok) if o]
+        with concurrent.futures.ThreadPoolExecutor(24) as ex: sc = list(ex.map(score, chans))
+        for c, s in zip(chans, sc): c["score"] = s
+        dead = [c["name"] for c in chans if c["score"] is None]
+        chans = [c for c in chans if c["score"] is not None]
         dead = [n for n in dead if key(n) not in {key(c["name"]) for c in chans}]  # another link of the same channel works
         print(len(chans), "work,", len(dead), "removed:", ", ".join(dead))
-    # one entry per channel: the first working link
-    best = {}
-    for c in chans: best.setdefault(key(c["name"]) or c["url"], c)
-    chans = sorted(best.values(), key=lambda c: (GROUPS.index(c["group"]), c["name"].lower()))
+    else:
+        for c in chans: c["score"] = 100
+    # one entry per channel: its best link, the other working links kept as backups (zigo-alt) that the apps try when it fails.
+    # "X YouTube" is the same channel as "X": its YouTube link becomes a backup of X.
+    groups = {}
+    for c in chans:
+        k = re.sub(r"youtube$", "", key(c["name"])) or c["url"]
+        groups.setdefault(k, []).append(c)
+    best = []
+    for k, cs in groups.items():
+        cs.sort(key=lambda c: c["score"])
+        top = cs[0]
+        if top["src"] == "youtube" and len(cs) > 1: top = dict(top, name=re.sub(r"\s*YouTube$", "", top["name"]))
+        top["alts"] = [c["url"] for c in cs[1:] if c["url"] != top["url"]][:4]
+        named = [c for c in cs if c["src"] != "youtube"]  # the name and group of the list entry, not "X YouTube"
+        if named: top = dict(top, name=named[0]["name"], group=named[0]["group"], logo=top["logo"] or named[0]["logo"], tvg=top["tvg"] or named[0]["tvg"])
+        best.append(top)
+    for c in best: c["name"] = re.sub(r"\s*\(\d{3,4}p\)", "", c["name"]).strip() or c["name"]  # "BBC Persian (1080p)" -> "BBC Persian": the app shows the picture size
+    chans = sorted(best, key=lambda c: (GROUPS.index(c["group"]), c["name"].lower()))
     names = {key(c["name"]) for c in chans}
     skip = ({key(n) for n in dead} | english) - names - {""}
     lines = ["#EXTM3U"]
     if skip: lines.append("#ZIGO-REMOVED:" + ",".join(sorted(skip)))  # the apps do not take these back from iptv-org (dead, or here under a Persian name)
     for c in chans:
         logo = ' tvg-logo="%s"' % c["logo"] if c["logo"] else ""
-        lines.append('#EXTINF:-1 tvg-id="%s"%s group-title="فارسی - %s",%s' % (c["tvg"], logo, c["group"], c["name"]))
+        alt = ' zigo-alt="%s"' % "|".join(c["alts"]) if c.get("alts") else ""  # backup links, tried by the apps when this one fails
+        lines.append('#EXTINF:-1 tvg-id="%s"%s group-title="فارسی - %s"%s,%s' % (c["tvg"], logo, c["group"], alt, c["name"]))
         lines += c["opts"]; lines.append(c["url"])
     with open(os.path.join(HERE, "persian.m3u"), "w", encoding="utf-8", newline="\n") as f: f.write("\n".join(lines) + "\n")
     for g in GROUPS: print("%4d  %s" % (sum(1 for c in chans if c["group"] == g), g))
